@@ -1,2 +1,2 @@
-# phyton-rpg-combat-core-engine
+# python-rpg-combat-core-engine
 update every day.. Except Sunday
