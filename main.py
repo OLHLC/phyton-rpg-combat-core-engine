@@ -13,14 +13,16 @@ class Boss:
          self.cr =0.5 #50 %
          self.base_attack =2000
          self.skill_1cd = 10
-         self.last_skill1_time = 0
+         self.last_skill1_time = time.time()
          self.skill_2cd = 20
-         self.last_skill2_time = 0
+         self.last_skill2_time = time.time()
+         self.ultimate_cd = 30
+         self.last_ultimate_time = time.time()
          self.defend = 2000
      def serang(self):
          if random.random() <= self.cr:
              attack = self.base_attack *self.cdm
-             print (f"CRITICAL HIT,{attack}")
+             print (f"CRITICAL HIT,{attack}")     
              return attack
          else:
              attack = self.base_attack
@@ -68,6 +70,63 @@ class Boss:
                   print(f"TOTAL DAMAGE: {total_damage2}")
               self.last_skill2_time = time.time()
               return total_damage2,stun_duration,defend_up
+              
+     def ultimate(self,kena_player = True):
+          start = time.time()
+          stun_duration = 4.0
+          stun_end = start + stun_duration
+          stun_peluang = random.randint(1,100)
+          if stun_peluang >=70:
+                  stun_duration += 1.0
+                  kena_player = True
+                  self.base_attack += 40
+                  
+          elif stun_peluang ==50:
+                  stun_duration += 0.5
+                  kena_player = True
+                  
+                  if random.random() >= self.cr:
+                     self.base_attack += 30
+                  else:
+                     self.base_attack +=0
+          else:
+               stun_duration += 0
+               kena_player = True
+               self.base_attack += 0
+          
+          ultimate_damage = self.base_attack*self.cdm + (self.max_hp*0.05)
+          one_shoot_kill = self.max_hp
+          one_shoot_kill_chance = random.randint(1,1000)
+          player_dodge = random.choice([True,False])
+          
+          if one_shoot_kill_chance == 1:
+       
+              if player_dodge == True :
+                  print("PERFECT DODGE")
+                  kill_dmg = 0
+              else:
+                   print("YOU DIED  == ONE SHOOT==")
+                   kill_dmg = one_shoot_kill
+          else:
+              print("FAILED TO ATTEMPT")
+              kill_dmg = 0
+              
+          self.last_ultimate_time = time.time()
+              
+          return ultimate_damage,stun_duration,kena_player,kill_dmg
+              
+              
+              
+              
+              
+              
+          
+               
+                     
+                     
+                  
+                  
+              
                  
               
                   
@@ -93,11 +152,18 @@ while time.time() - start_time < arena_time:
              kena =random.choice([True,False])
              print(f"SKILL2 ACTIVE,DMG")
              sentinel.skill_2(kena_player = kena)
+             
+         elif current_time - sentinel.last_ultimate_time >= sentinel.ultimate_cd:
+             kena = random.choice([True,False])
+             ultimate_damage,stun_duration,kena_player,kill_dmg = sentinel.ultimate(kena_player = kena)
+             print(f"ULTIMATE ACTIVE : ,{ultimate_damage}")
          else:
              print(f"NORMAL ATTACK")
-             sentinel.serang()
+             sentinel.serang()  
+                  
+             time.sleep(0.3)
              
-             time.sleep(0.1)
+             
             
          
          
