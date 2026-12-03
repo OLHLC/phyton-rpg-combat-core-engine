@@ -19,6 +19,13 @@ class Boss:
          self.ultimate_cd = 30
          self.last_ultimate_time = time.time()
          self.defend = 2000
+         self.bleed_end = 0
+         self.build_off_hp = self.defend*5
+         self.tick_bleed_tick = 0
+         self.stun_end = 0
+         self.poison_end = 0
+         self.tick_poison_tick = 0
+         self.poison_peluang_active = False
      def serang(self):
          if random.random() <= self.cr:
              attack = self.base_attack *self.cdm
@@ -55,35 +62,55 @@ class Boss:
               
               start = time.time()
               
-              bleed_end = start + bleed_duration
-              tick_bleed_tick = start + bleed_interval
-              bleed_total_damage = bleed_damage*(bleed_duration/bleed_interval)
+              self.bleed_end = start + bleed_duration
+              self.tick_bleed_tick = start + bleed_interval
+              self.bleed_interval = bleed_interval
+              self.bleed_damage = bleed_damage
               
               stun_duration = 2.0
-              stun_end = start + stun_duration
+              self.stun_end = start + stun_duration
               pukulan_berat = self.base_attack*self.cdm+(self.max_hp*0.05)
-              total_damage2 = pukulan_berat + bleed_total_damage
+              bleed_estimasi = bleed_damage*(bleed_duration/bleed_interval)
+              total_damage2 = pukulan_berat + bleed_estimasi    
               
               defend_up = 0
               if kena_player:
                   defend_up = self.defend*(self.base_attack*0.05)
-                  print(f"TOTAL DAMAGE: {total_damage2}")
+                  self.defend += defend_up
+              print(f"TOTAL DAMAGE: {total_damage2}")
               self.last_skill2_time = time.time()
-              return total_damage2,stun_duration,defend_up
+              return total_damage2,stun_duration,defend_up,bleed_duration
               
      def ultimate(self,kena_player = True):
           start = time.time()
           stun_duration = 4.0
-          stun_end = start + stun_duration
-          stun_peluang = random.randint(1,100)
-          if stun_peluang >=70:
+          self.stun_end = start + stun_duration
+          self.stun_peluang = random.randint(1,100)#peluang menambah durasi  stun always active
+          poison_duration = 3.0
+          self.poison_interval = 0.25
+          self.poison_start = time.time()
+          self.poison_end = self.poison_start + poison_duration
+          self.tick_poison_tick = self.poison_start + self.poison_interval
+          self.poison_damage = 65+(self.base_attack*0.05)
+          self.poison_total_damage = self.poison_damage*(poison_duration/self.poison_interval)
+          self.poison_peluang_active = random.choice([True,False])
+          if self.poison_peluang_active == True:
+              kena_player = True
+              print(f"POISONED...,{self.poison_total_damage}")
+          else:
+              kena_player = False
+              print("POISON NOT ACTIVE")
+          
+          if self.stun_peluang >=70:
                   stun_duration += 1.0
                   kena_player = True
                   self.base_attack += 40
+                  print(f"ACTIVE EFFECT : STUN = ,{stun_duration} ",f"BOSS BUFF : {self.base_attack}")
                   
-          elif stun_peluang ==50:
+          elif self.stun_peluang ==50:
                   stun_duration += 0.5
                   kena_player = True
+                  print(f"ACTIVE EFFECT : STUN =,{stun_duration}" ,f"BOSS BUFF : ,{self.base_attack}")
                   
                   if random.random() >= self.cr:
                      self.base_attack += 30
@@ -93,6 +120,10 @@ class Boss:
                stun_duration += 0
                kena_player = True
                self.base_attack += 0
+               print(f"NO MORE BUFF AND NORMAL STUN")
+           
+            
+            
           
           ultimate_damage = self.base_attack*self.cdm + (self.max_hp*0.05)
           one_shoot_kill = self.max_hp
@@ -113,7 +144,15 @@ class Boss:
               
           self.last_ultimate_time = time.time()
               
-          return ultimate_damage,stun_duration,kena_player,kill_dmg
+          return ultimate_damage,stun_duration,kena_player,kill_dmg,poison_duration
+          
+      
+          
+      
+     
+    
+      
+          
               
               
               
@@ -143,6 +182,16 @@ start_time = time.time()
 while time.time() - start_time < arena_time:
          current_time = time.time()
          
+         if current_time <= sentinel.bleed_end:
+             if current_time >= sentinel.tick_bleed_tick:
+                 print(f"BLEED TICK !,{sentinel.bleed_damage} HP")
+                 sentinel.tick_bleed_tick += sentinel.bleed_interval
+                 
+         if sentinel.poison_peluang_active and current_time  <= sentinel.poison_end :
+             if current_time >= sentinel.tick_poison_tick:
+                 print(f"POISON TICK !,{sentinel.poison_damage}HP")
+                 
+         
          if current_time - sentinel.last_skill1_time >= sentinel.skill_1cd:
              kena = random.choice([True,False])
              print(f"SKILL1 ACTIVE")
@@ -150,12 +199,12 @@ while time.time() - start_time < arena_time:
        
          elif current_time - sentinel.last_skill2_time >= sentinel.skill_2cd :
              kena =random.choice([True,False])
-             print(f"SKILL2 ACTIVE,DMG")
+             print(f"SKILL2 ACTIVE")
              sentinel.skill_2(kena_player = kena)
              
          elif current_time - sentinel.last_ultimate_time >= sentinel.ultimate_cd:
              kena = random.choice([True,False])
-             ultimate_damage,stun_duration,kena_player,kill_dmg = sentinel.ultimate(kena_player = kena)
+             ultimate_damage,stun_duration,kena_player,kill_dmg,poison_duration = sentinel.ultimate(kena_player = kena)
              print(f"ULTIMATE ACTIVE : ,{ultimate_damage}")
          else:
              print(f"NORMAL ATTACK")
