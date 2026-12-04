@@ -26,6 +26,7 @@ class Boss:
          self.poison_end = 0
          self.tick_poison_tick = 0
          self.poison_peluang_active = False
+         self.enrange_mode = False
      def serang(self):
          if random.random() <= self.cr:
              attack = self.base_attack *self.cdm
@@ -41,6 +42,8 @@ class Boss:
              tusukan1_2 = self.base_attack*0.5*2 #50
              tusukan3 = self.base_attack*2.0#200
              total_damage = tusukan1_2 + tusukan3
+             if self.enrage_mode:
+                 total_damage *=2
              heal = 0
              if kena_player:
                  heal = self.max_hp*0.05
@@ -71,7 +74,9 @@ class Boss:
               self.stun_end = start + stun_duration
               pukulan_berat = self.base_attack*self.cdm+(self.max_hp*0.05)
               bleed_estimasi = bleed_damage*(bleed_duration/bleed_interval)
-              total_damage2 = pukulan_berat + bleed_estimasi    
+              total_damage2 = pukulan_berat + bleed_estimasi
+              if self.enrage_mode:
+                  total_damage *=2    
               
               defend_up = 0
               if kena_player:
@@ -126,6 +131,8 @@ class Boss:
             
           
           ultimate_damage = self.base_attack*self.cdm + (self.max_hp*0.05)
+          if self.enrage_mode :
+              total_damage *= 2
           one_shoot_kill = self.max_hp
           one_shoot_kill_chance = random.randint(1,1000)
           player_dodge = random.choice([True,False])
@@ -145,7 +152,41 @@ class Boss:
           self.last_ultimate_time = time.time()
               
           return ultimate_damage,stun_duration,kena_player,kill_dmg,poison_duration
+    
+     def buff (self):
+      if self.hp <= (self.max_hp * 0.7):
+        self.base_attack += 40
+        self.cr += 0.5
+        self.defend = (self.defend * 0.005) + self.defend
+        self.hp = self.hp - (self.hp*0.025) 
+       
+        return f"BUFF ACTIVE " , f"BASE ATTACK : {self.base_attack} | CR : {self.cr},| DEFEND : {self.defend} | HP : {self.hp}"
+      return "NO BUFF"
+      
+      
+     def new_mode(self):
+      if self.hp <= (self.max_hp*0.5) and not self.enrage_mode:
+          self.enrage_mode = True
+          self.base_attack = (self.base_attack *2)
+          self.cr = (self.cr*0.25) + self.cr
+          self.cdm += 100
+          self.defend =(self.defend * 0.5 )+ self.defend
+          self.skill_1cd -= 3
+          self.skill_2cd -=4
+          self.ultimate_cd -=4
+          return True
+      return False
           
+          
+      
+     
+     
+     
+        
+       
+           
+      
+              
       
           
       
@@ -181,6 +222,12 @@ start_time = time.time()
 
 while time.time() - start_time < arena_time:
          current_time = time.time()
+         if sentinel.buff ():
+             pass
+             
+         if sentinel.new_mode():
+             print("BOSS ENTERED ENRAGE MODE")
+         
          
          if current_time <= sentinel.bleed_end:
              if current_time >= sentinel.tick_bleed_tick:
