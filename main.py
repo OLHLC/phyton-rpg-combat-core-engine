@@ -26,7 +26,12 @@ class Boss:
          self.poison_end = 0
          self.tick_poison_tick = 0
          self.poison_peluang_active = False
-         self.enrange_mode = False
+         self.enrage_mode = False
+         self.environtment_effect = False
+         self.waterflow_dance = False
+         self.negative_effect = False
+         self.lost_hp = (self.max_hp - self.hp)
+         self.one_shoot_kill = False
      def serang(self):
          if random.random() <= self.cr:
              attack = self.base_attack *self.cdm
@@ -176,6 +181,26 @@ class Boss:
           self.ultimate_cd -=4
           return True
       return False
+      
+      def waterflow_dance(self):
+          self.base_attack *= 2.5
+          for i in range (4):
+              self.serang()
+          for i in range (2):
+             self.skill_1()
+          negative_effect = True
+          if negative_effect == True :
+             print("negative effect has applied")
+             #we'll add the class player as soon as possible .and after that  negative_status effect can be changed
+             
+     def crazy_1 (self):
+        self.base_attack +=25
+        self.defend += 20
+        self.cr += random.randint(1,100)
+        if self.cr >100 :
+          over_cr = self.cr - 100
+          self.cdm = self.cdm + over_cr
+        return 
           
           
       
@@ -222,11 +247,33 @@ start_time = time.time()
 
 while time.time() - start_time < arena_time:
          current_time = time.time()
+         elapsed_time = time.time() - start_time
+         if elapsed_time > (arena_time - 120):
+             sentinel.crazy_1()
+             print("BOSS CRAZY !!!")
+         if elapsed_time >= arena_time:
+             if sentinel.one_shoot_kill == False :
+                 sentinel.one_shoot_kill = True
+                 sentinel.base_attack = sentinel.max_hp
+                 print( "TIME IS UP  YOU DIED")
+             
+         
          if sentinel.buff ():
              pass
              
          if sentinel.new_mode():
              print("BOSS ENTERED ENRAGE MODE")
+             if sentinel.enrage_mode == True and sentinel.hp <= (sentinel.max_hp *0.3):
+                 sentinel.environtment_effect = True
+                 if sentinel.environtment_effect == True and sentinel.waterflow_dance == False:
+                     sentinel.waterflow_dance = True
+                     
+                     
+                 sentinel.defend *= 1.5
+                 sentinel.base_attack *= 1.5
+                 sentinel.hp += (sentinel.lost_hp*0.4)
+         
+          
          
          
          if current_time <= sentinel.bleed_end:
