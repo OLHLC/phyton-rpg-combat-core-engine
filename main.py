@@ -7,8 +7,8 @@ import time
 class Boss:
      def __init__(self):
          self.name = "THE TRUE SENTINEL"
-         self.hp = 500000
-         self.max_hp = 500000
+         self.hp = 5000000
+         self.max_hp = 5000000
          self.cdm =2.0 #200 %
          self.cr =0.5 #50 %
          self.base_attack =2000
@@ -32,6 +32,23 @@ class Boss:
          self.negative_effect = False
          self.lost_hp = (self.max_hp - self.hp)
          self.one_shoot_kill = False
+         self.buff_active = False
+         self.buff_end = 0
+         self.buff_tick = 0
+         self.buff_interval = 0.5
+         self.last_crazy_time = 0
+         self.crazy_interval = 15
+         self.waterflow_done = 0
+         self.fight_finish = False
+         self.white_hp = 500000
+         self.white_hp_defend = 2000
+         self.mistune_state = False
+         self.mistune_state_end = time.time()
+         self.defend_break = False
+         self.interupt = False
+         self.stun = False
+         self.stun_end = time.time()
+         self.defend_hp = 100000
      def serang(self):
          if random.random() <= self.cr:
              attack = self.base_attack *self.cdm
@@ -159,13 +176,28 @@ class Boss:
           return ultimate_damage,stun_duration,kena_player,kill_dmg,poison_duration
     
      def buff (self):
-      if self.hp <= (self.max_hp * 0.7):
-        self.base_attack += 40
-        self.cr += 0.5
-        self.defend = (self.defend * 0.005) + self.defend
-        self.hp = self.hp - (self.hp*0.025) 
-       
-        return f"BUFF ACTIVE " , f"BASE ATTACK : {self.base_attack} | CR : {self.cr},| DEFEND : {self.defend} | HP : {self.hp}"
+      current_time = time.time()
+      
+      if self.hp <= (self.max_hp * 0.7) and not self.buff_active:
+        self.buff_active = True
+        self.buff_end = current_time + 5
+        self.buff_tick = current_time + self.buff_interval
+        return "BUFF STARTED"
+        
+      if self.buff_active:
+        if current_time <= self.buff_end:
+            if current_time >= self.buff_tick:
+                self.base_attack += 40
+                self.cr += 0.5
+                self.defend += (self.defend * 0.005)
+                self.hp -= (self.hp*0.025)
+                self.buff_tick += self.buff_interval
+                return f"BUFF ACTIVE " , f"BASE ATTACK : {self.base_attack} | CR : {self.cr},| DEFEND : {self.defend} | HP : {self.hp}"
+                
+            else:
+                 self.buff_active = False
+                 return "BUFF ENDED"
+                 
       return "NO BUFF"
       
       
@@ -174,7 +206,7 @@ class Boss:
           self.enrage_mode = True
           self.base_attack = (self.base_attack *2)
           self.cr = (self.cr*0.25) + self.cr
-          self.cdm += 100
+          self.cdm += 1.0
           self.defend =(self.defend * 0.5 )+ self.defend
           self.skill_1cd -= 3
           self.skill_2cd -=4
@@ -183,24 +215,107 @@ class Boss:
       return False
       
       def waterflow_dance(self):
+          original_attack = self.base_attack
           self.base_attack *= 2.5
           for i in range (4):
               self.serang()
           for i in range (2):
              self.skill_1()
+          self.base_attack = original_attack
+          
           negative_effect = True
-          if negative_effect == True :
+          if negative_effect :
              print("negative effect has applied")
              #we'll add the class player as soon as possible .and after that  negative_status effect can be changed
              
      def crazy_1 (self):
-        self.base_attack +=25
-        self.defend += 20
-        self.cr += random.randint(1,100)
-        if self.cr >100 :
-          over_cr = self.cr - 100
-          self.cdm = self.cdm + over_cr
-        return 
+        current_time = time.time()
+        if current_time - self.last_crazy_time >= self.crazy_interval :
+            self.last_crazy_time = current_time
+            self.base_attack +=25
+            self.defend += 20
+            self.cr += random.uniform(0.05,0.15)
+        if self.cr > 1.0 :
+          over_cr = self.cr - 1.0
+          self.cdm += over_cr
+        return f"CRAZY MODE! ATK : {self.base_attack } | CR : {self.cr: .2f} | CDM : {self.cdm : .2f}"
+        
+     def tune_break(self):
+            defend_break_dmg = 30000
+            if self.defend_hp <= 0 and not self.defend_break :
+               self.defend_break = True
+               self.hp = max(0,self.hp - defend_break_dmg)
+               self.interupt = True
+               current_time = time.time()
+               self.stun = True
+               self.stun_end = current_time+ 1.5
+               return f"TUNE BREAK {defend_break_dmg}"
+               
+            if self.stun and time.time() >= self.stun_end :
+                   self.stun = False
+                   self.interupt = False
+                   return " BOSS PULIH"
+                   
+            return None
+            
+             
+     def update(self,elapsed_time,arena_time):
+                   if self.fight_finish:
+                       return
+                       
+                   if self.hp <= 0 or elapsed_time >= arena_time:
+                       self.fight_finish = True
+                       if self.hp <= 0 and elapsed_time < arena_time :
+                           print("=== YOU WIN===")
+                       else:
+                           print("===YOU LOSE===")
+                       return
+                    
+                   self.tune_break()
+                   
+                   if not self.stun:
+                       self.serang()
+                       self.skill_1()
+                       self.skill_2()
+                       self.ultimate()
+                       
+                       
+                       if elapsed_time > (arena_time - 120):
+                          crazy_msg = sentinel.crazy_1()
+                          print(crazy_msg)
+                       if elapsed_time >= arena_time:
+                           if self.one_shoot_kill == False :
+                               self.one_shoot_kill = True
+                               self.base_attack = sentinel.max_hp
+                               print( "TIME IS UP  YOU DIED")
+             
+         
+                       status_buff = sentinel.buff()
+                       if status_buff != "NO BUFF":
+                           print(status_buff)
+             
+                       if self.new_mode():
+                            print("BOSS ENTERED ENRAGE MODE")
+                       if self.enrage_mode and self.hp <= (self.max_hp *0.3) and not self.waterflow_done :
+                            self.environtment_effect = True
+                            self.waterflow_done = True
+                     
+                     
+                            self.defend *= 1.5
+                            self.base_attack *= 1.5
+                            self.hp += (sentinel.lost_hp*0.4)
+                            self.waterflow_dance()
+                   
+                  
+                       
+                       
+               
+               
+                
+           
+                
+        
+        
           
           
       
@@ -246,32 +361,14 @@ arena_time = 5*60
 start_time = time.time()
 
 while time.time() - start_time < arena_time:
-         current_time = time.time()
+         current_time = time.time()         
          elapsed_time = time.time() - start_time
-         if elapsed_time > (arena_time - 120):
-             sentinel.crazy_1()
-             print("BOSS CRAZY !!!")
-         if elapsed_time >= arena_time:
-             if sentinel.one_shoot_kill == False :
-                 sentinel.one_shoot_kill = True
-                 sentinel.base_attack = sentinel.max_hp
-                 print( "TIME IS UP  YOU DIED")
-             
          
-         if sentinel.buff ():
-             pass
-             
-         if sentinel.new_mode():
-             print("BOSS ENTERED ENRAGE MODE")
-             if sentinel.enrage_mode == True and sentinel.hp <= (sentinel.max_hp *0.3):
-                 sentinel.environtment_effect = True
-                 if sentinel.environtment_effect == True and sentinel.waterflow_dance == False:
-                     sentinel.waterflow_dance = True
-                     
-                     
-                 sentinel.defend *= 1.5
-                 sentinel.base_attack *= 1.5
-                 sentinel.hp += (sentinel.lost_hp*0.4)
+         sentinel.update(elapsed_time,arena_time)
+         
+         if sentinel.fight_finish:
+                 break
+                 
          
           
          
