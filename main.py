@@ -33,22 +33,31 @@ class Boss:
          self.lost_hp = (self.max_hp - self.hp)
          self.one_shoot_kill = False
          self.buff_active = False
-         self.buff_end = 0
          self.buff_tick = 0
+         self.buff_end = 0
          self.buff_interval = 0.5
          self.last_crazy_time = 0
          self.crazy_interval = 15
          self.waterflow_done = 0
          self.fight_finish = False
+         self.max_white_hp = 500000
          self.white_hp = 500000
          self.white_hp_defend = 2000
-         self.mistune_state = False
-         self.mistune_state_end = time.time()
+         self.is_mistune_state = False
+         self.is_mistune_state_end = time.time()
          self.defend_break = False
          self.interupt = False
          self.stun = False
          self.stun_end = time.time()
          self.defend_hp = 100000
+         self.player_boost_dmg = 1
+         self.defend_awal = self.defend
+         self.player_boost_asli = self.player_boost_dmg
+         self.is_buff_after_stun = False
+         self.base_atk_awal = self.base_attack
+         self.buff_after_stun_end = time.time()
+         self.damage_ignore = 0
+         self.damage_ignore_awal = 0
      def serang(self):
          if random.random() <= self.cr:
              attack = self.base_attack *self.cdm
@@ -257,6 +266,44 @@ class Boss:
                    return " BOSS PULIH"
                    
             return None
+            
+            
+     def mistune_state (self):
+            if self.white_hp <= 0 and not self.is_mistune_state :
+                self.is_mistune_state = True
+                self.white_hp = 0 
+                self.interupt = True
+                self.stun = True 
+                self.player_boost_dmg *= 1.5
+                self.defend = False
+                stun_duration = 5
+                self.stun_end = time.time() + stun_duration 
+            if self.is_mistune_state and time.time() >= self.stun_end :
+                self.is_mistune_state = False
+                self.player_boost_dmg = self.player_boost_asli
+                self.stun = False
+                self.interupt = False
+                self.is_buff_after_stun = True
+                self.base_attack = self.base_atk_awal*2
+                self.defend = self.defend_awal*2
+                buff_duration = 5
+                self.buff_after_stun_end = time.time() + 5
+                self.damage_ignore = 100000
+                
+                if self.buff_after_stun and time.time() >= self.buff_after_stun_end :
+                    self.is_buff_after_stun = False
+                    self.base_attack = self.base_atk_awal 
+                    self.defend = self.defend_awal
+                    self.damage_ignore = self.damage_ignore_awal
+                
+            
+             
+             
+             
+             
+             
+            
+            
             
              
      def update(self,elapsed_time,arena_time):
