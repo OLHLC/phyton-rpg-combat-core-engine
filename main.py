@@ -58,6 +58,16 @@ class Boss:
          self.buff_after_stun_end = time.time()
          self.damage_ignore = 0
          self.damage_ignore_awal = 0
+         self.negative_status_effect = False
+         self.skill_1_count = 0
+         self.skill_2_count = 0
+         self.ultimate_count = 0
+         self.negative_status_count = 0
+         self.negative_status_max = 10
+         self.ledakan_negative_status = False
+         self.immune_end_time = time.time()
+         self.cek_ledakan_kedua = False
+         self.damage_diterima_immune = 0
      def serang(self):
          if random.random() <= self.cr:
              attack = self.base_attack *self.cdm
@@ -73,6 +83,7 @@ class Boss:
              tusukan1_2 = self.base_attack*0.5*2 #50
              tusukan3 = self.base_attack*2.0#200
              total_damage = tusukan1_2 + tusukan3
+             self.skill_1_count += 1
              if self.enrage_mode:
                  total_damage *=2
              heal = 0
@@ -114,6 +125,7 @@ class Boss:
                   defend_up = self.defend*(self.base_attack*0.05)
                   self.defend += defend_up
               print(f"TOTAL DAMAGE: {total_damage2}")
+              self.skill_2_count += 1
               self.last_skill2_time = time.time()
               return total_damage2,stun_duration,defend_up,bleed_duration
               
@@ -180,6 +192,7 @@ class Boss:
               print("FAILED TO ATTEMPT")
               kill_dmg = 0
               
+          self.ultimate_count += 1    
           self.last_ultimate_time = time.time()
               
           return ultimate_damage,stun_duration,kena_player,kill_dmg,poison_duration
@@ -295,6 +308,44 @@ class Boss:
                     self.base_attack = self.base_atk_awal 
                     self.defend = self.defend_awal
                     self.damage_ignore = self.damage_ignore_awal
+                    
+     def negative_status (self):
+                 if self.ultimate_count == 2 or self.skill_1_count == 2 and self.skill_2_count == 2 :
+                     self.negative_status_effect = True
+                     self.ultimate_count = 0
+                     self.skill_1_count = 0
+                     self.skill_2_count = 0
+                     
+                     if self.negative_status_effect and self.negative_status_count < self.negative_status_max :
+                         self.negative_status_count += 1
+                         self.negative_status_effect= False
+                         self.base_attack += self.base_atk_awal * 0.05 
+                         print (f"STACK BERTAMBAH : {self.negative_status_count} /10 ! ATTACK BOSS UP! ")
+                         
+                         if self.negative_status_count == 10 and self.negative_status_effect :
+                             self.negative_status_effect = False
+                             self.base_attack = self.base_atk_awal
+                             self.negative_status_count = 0
+                             self.ledakan_negative_status = True
+                             if self.ledakan_negative_status :
+                                 self.immune_end_time = time.time() + 2
+                                 heal = self.max_hp *0.005
+                                 self.hp = min(self.max_hp , self.hp + heal )
+                                 bomb_damage = 7000
+                                 become_ice = True
+                                 print(f"STACK 10 ! BOSS IMMUNE 2 SECOND  AND HEAL {heal} .LEDAKAN {bomb_damage} ACTIVE")
+                                 self.cek_ledakan_kedua = True
+                                 self.damage_diterima_immune = 0
+             
+                                                 
+                                                 
+                                                 
+                                                 
+                                                 
+                                                 
+                         
+                 
+            
                 
             
              
@@ -319,6 +370,21 @@ class Boss:
                        return
                     
                    self.tune_break()
+                   self.mistune_state()
+                   self.negative_status()
+                   if self.cek_ledakan_kedua and time.time() >= self.immune_end_time :
+                                     self.cek_ledakan_kedua = False
+                                     target_damage  = self.hp* 0.05
+                                     if self.damage_diterima_immune < target_damage :
+                                         self.negative_status_count = 10
+                                         bomb_damage =7000
+                                         become_ice = True
+                                         print(f"FAILED  DAMAGE ({self.damage_diterima_immune}) KURANG DARI {target_damage}. LEDAKAN KEDUA  {bomb_damage}!")
+                                         self.negative_status_count = 0
+                                         self.ledakan_negative_status = False
+                                     else:
+                                         self.ledakan_negative_status = False
+                                         print("SUCCES!!, ledakan kedua batal ")
                    
                    if not self.stun:
                        self.serang()
@@ -448,7 +514,7 @@ while time.time() - start_time < arena_time:
              print(f"NORMAL ATTACK")
              sentinel.serang()  
                   
-             time.sleep(0.3)
+             time.sleep(0.01)
              
              
             
