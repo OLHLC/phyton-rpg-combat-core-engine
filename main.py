@@ -50,7 +50,7 @@ class Boss:
          self.stun = False
          self.stun_end = time.time()
          self.defend_hp = 100000
-         self.player_boost_dmg = 1
+         self.player_boost_dmg = 0.01
          self.defend_awal = self.defend
          self.player_boost_asli = self.player_boost_dmg
          self.is_buff_after_stun = False
@@ -68,6 +68,16 @@ class Boss:
          self.immune_end_time = time.time()
          self.cek_ledakan_kedua = False
          self.damage_diterima_immune = 0
+         self.positive_status_effect = False
+         self.positive_status_max = 10
+         self.positive_status_count = 0
+         self.boost_damage = 0.01
+         self.boost_damage_asli = self.boost_damage
+         self.cdm_awal = self.cdm
+         self.cr_awal = self.cr
+         self.skill_1cd_awal = self.skill_1cd
+         self.skill_2cd_awal = self.skill_2cd
+         self.ultimate_cd_awal = self.ultimate_cd
      def serang(self):
          if random.random() <= self.cr:
              attack = self.base_attack *self.cdm
@@ -80,9 +90,10 @@ class Boss:
      def skill_1(self,kena_player = True):
              stun_duration = 1.2
              knockback_status= True
-             tusukan1_2 = self.base_attack*0.5*2 #50
+             tusukan1_2 = (self.base_attack*0.5)*2 #50
              tusukan3 = self.base_attack*2.0#200
-             total_damage = tusukan1_2 + tusukan3
+             base_damage = tusukan1_2 + tusukan3
+             total_damage = tusukan1_2 + tusukan3 +(self.boost_damage*base_damage)
              self.skill_1_count += 1
              if self.enrage_mode:
                  total_damage *=2
@@ -116,9 +127,10 @@ class Boss:
               self.stun_end = start + stun_duration
               pukulan_berat = self.base_attack*self.cdm+(self.max_hp*0.05)
               bleed_estimasi = bleed_damage*(bleed_duration/bleed_interval)
-              total_damage2 = pukulan_berat + bleed_estimasi
+              base_damage = pukulan_berat + bleed_estimasi
+              total_damage2 = base_damage + (base_damage*self.boost_damage)
               if self.enrage_mode:
-                  total_damage *=2    
+                  total_damage2 *=1.2   
               
               defend_up = 0
               if kena_player:
@@ -173,9 +185,10 @@ class Boss:
             
             
           
-          ultimate_damage = self.base_attack*self.cdm + (self.max_hp*0.05)
+          base_damage = self.base_attack*self.cdm + (self.max_hp*0.05)
+          ultimate_damage = base_damage + (base_damage*self.boost_damage)
           if self.enrage_mode :
-              total_damage *= 2
+              ultimate_damage *= 1.5
           one_shoot_kill = self.max_hp
           one_shoot_kill_chance = random.randint(1,1000)
           player_dodge = random.choice([True,False])
@@ -230,9 +243,16 @@ class Boss:
           self.cr = (self.cr*0.25) + self.cr
           self.cdm += 1.0
           self.defend =(self.defend * 0.5 )+ self.defend
-          self.skill_1cd -= 3
-          self.skill_2cd -=4
-          self.ultimate_cd -=4
+          self.skill_1cd -= 2
+          self.skill_2cd -=3
+          self.ultimate_cd -=3
+          if self.hp >= (self.max_hp*0.3):
+              self.base_attack = self.base_atk_awal
+              self.cr = self.cr_awal
+              self.cdm = self.cdm_awal
+              self.skill_1cd = self.skill_1cd_awal
+              self.skill_2cd = self.skill_2cd_awal
+              self.ultimate_cd = self.ultimate_cd_awal    
           return True
       return False
       
@@ -245,10 +265,6 @@ class Boss:
              self.skill_1()
           self.base_attack = original_attack
           
-          negative_effect = True
-          if negative_effect :
-             print("negative effect has applied")
-             #we'll add the class player as soon as possible .and after that  negative_status effect can be changed
              
      def crazy_1 (self):
         current_time = time.time()
@@ -276,6 +292,7 @@ class Boss:
             if self.stun and time.time() >= self.stun_end :
                    self.stun = False
                    self.interupt = False
+                   self.defend_break = False
                    return " BOSS PULIH"
                    
             return None
@@ -336,6 +353,28 @@ class Boss:
                                  print(f"STACK 10 ! BOSS IMMUNE 2 SECOND  AND HEAL {heal} .LEDAKAN {bomb_damage} ACTIVE")
                                  self.cek_ledakan_kedua = True
                                  self.damage_diterima_immune = 0
+ 
+     def  positive_status (self):
+             self.positive_status_effect = True
+             if self.positive_status_effect and self.hp < 0.4 and self.positive_status_count > self.positive_status_max :
+                 self.positive_status_effect = False
+                 self.positive_status_count += 1
+                 self.boost_damage = 0.1
+                 print(f"POSITIVE STATUS ACTIVE  BOOST = {self.boost_damage} | STACK = {self.positive_status_count} ")
+                 
+                 if self.positive_status_count == 10 and self.positive_status_effect :
+                     self.positive_status_effect = False
+                     self.boost_damage = self.boost_damage_awal
+                     self.positive_status_count = 0
+                     for i in range(3):
+                         self.serang()
+                     print(f"STACK = 10 BOSS SERANG 3 kali SERANGAN KE { i+1}")
+                     
+                     
+                     
+             
+             
+             
              
                                                  
                                                  
@@ -371,6 +410,7 @@ class Boss:
                     
                    self.tune_break()
                    self.mistune_state()
+                   self.positive_status()
                    self.negative_status()
                    if self.cek_ledakan_kedua and time.time() >= self.immune_end_time :
                                      self.cek_ledakan_kedua = False
@@ -519,6 +559,11 @@ while time.time() - start_time < arena_time:
              
             
          
+         
+ 
+      
+     
+           
          
  
       
