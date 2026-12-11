@@ -28,7 +28,6 @@ class Boss:
          self.poison_peluang_active = False
          self.enrage_mode = False
          self.environtment_effect = False
-         self.waterflow_dance = False
          self.negative_effect = False
          self.lost_hp = (self.max_hp - self.hp)
          self.one_shoot_kill = False
@@ -78,6 +77,10 @@ class Boss:
          self.skill_1cd_awal = self.skill_1cd
          self.skill_2cd_awal = self.skill_2cd
          self.ultimate_cd_awal = self.ultimate_cd
+         self.waterflow_dance_cd = 15
+         self.waterflow_dance_last = time.time()
+         self.waterflow_dance_count = 0
+         self.immune_status = False
      def serang(self):
          if random.random() <= self.cr:
              attack = self.base_attack *self.cdm
@@ -246,7 +249,7 @@ class Boss:
           self.skill_1cd -= 2
           self.skill_2cd -=3
           self.ultimate_cd -=3
-          if self.hp >= (self.max_hp*0.3):
+          if self.hp >= (self.max_hp*0.2):
               self.base_attack = self.base_atk_awal
               self.cr = self.cr_awal
               self.cdm = self.cdm_awal
@@ -371,6 +374,31 @@ class Boss:
                      print(f"STACK = 10 BOSS SERANG 3 kali SERANGAN KE { i+1}")
                      
                      
+     def last_dance(self):
+                     if self.hp <= (self.max_hp*0.01) :
+                         self.enrage_mode = True
+                         self.skill_1()
+                         time.sleep(0.5)
+                         self.skill_2()
+                         time.sleep(0.5)
+                         self.cdm += 300
+                         for i in range (3):
+                             self.serang()
+                             time.sleep(1)
+                         self.waterflow_dance()
+                         current_time = time.time()
+                         self.immune_status = True
+                         self.immune_end_time = time.time()
+                                 
+                             
+                         
+                         
+                         
+                     
+                     
+                     
+                     
+                     
                      
              
              
@@ -417,7 +445,7 @@ class Boss:
                                      target_damage  = self.hp* 0.05
                                      if self.damage_diterima_immune < target_damage :
                                          self.negative_status_count = 10
-                                         bomb_damage =7000
+                                         bomb_damage =3000
                                          become_ice = True
                                          print(f"FAILED  DAMAGE ({self.damage_diterima_immune}) KURANG DARI {target_damage}. LEDAKAN KEDUA  {bomb_damage}!")
                                          self.negative_status_count = 0
@@ -449,15 +477,23 @@ class Boss:
              
                        if self.new_mode():
                             print("BOSS ENTERED ENRAGE MODE")
-                       if self.enrage_mode and self.hp <= (self.max_hp *0.3) and not self.waterflow_done :
+                       if self.enrage_mode and self.hp <= (self.max_hp *0.2) :
+                            self.enrage_mode = False
                             self.environtment_effect = True
-                            self.waterflow_done = True
-                     
-                     
+                                     
                             self.defend *= 1.5
                             self.base_attack *= 1.5
                             self.hp += (sentinel.lost_hp*0.4)
-                            self.waterflow_dance()
+                            start_time = time.time()
+                            elapsed_time = time.time() - start_time
+                            while elapsed_time > arena_time - 60:
+                                if elapsed_time - self.waterflow_dance_last < self.waterflow_dance_cd :
+                                    self.waterflow_dance()
+                                    self.waterflow_dance += 1
+                                    if self.waterflow_dance ==3 : 
+                                        for i in range(2):
+                                            self.waterflow_dance()
+                            
                    
                   
                        
@@ -534,8 +570,19 @@ while time.time() - start_time < arena_time:
          if sentinel.poison_peluang_active and current_time  <= sentinel.poison_end :
              if current_time >= sentinel.tick_poison_tick:
                  print(f"POISON TICK !,{sentinel.poison_damage}HP")
-                 
-         
+             
+         if sentinel.immune_status :
+              if current_time < sentinel.immune_end_time + 5:
+                             sentinel.immune_status = True 
+                             #player_damage  class player hasnt defined 
+                             sentinel.damage_diterima_immune += 0 # will be changed  while class player has been created
+              else:
+                             if sentinel.damage_diterima_immune > (self.max_hp*0.05):
+                                 sentinel.hp = 0
+                             else:
+                                 sentinel.hp += (self.max_hp *0.05)
+                             sentinel.immune_status = False
+                                   
          if current_time - sentinel.last_skill1_time >= sentinel.skill_1cd:
              kena = random.choice([True,False])
              print(f"SKILL1 ACTIVE")
@@ -559,11 +606,6 @@ while time.time() - start_time < arena_time:
              
             
          
-         
- 
-      
-     
-           
          
  
       
