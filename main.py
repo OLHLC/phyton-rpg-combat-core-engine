@@ -81,6 +81,7 @@ class Boss:
          self.waterflow_dance_last = time.time()
          self.waterflow_dance_count = 0
          self.immune_status = False
+         self.heal_count_1_percent = 0
      def serang(self):
          if random.random() <= self.cr:
              attack = self.base_attack *self.cdm
@@ -94,6 +95,7 @@ class Boss:
              stun_duration = 1.2
              knockback_status= True
              tusukan1_2 = (self.base_attack*0.5)*2 #50
+             time.sleep(0.3)
              tusukan3 = self.base_attack*2.0#200
              base_damage = tusukan1_2 + tusukan3
              total_damage = tusukan1_2 + tusukan3 +(self.boost_damage*base_damage)
@@ -262,10 +264,15 @@ class Boss:
       def waterflow_dance(self):
           original_attack = self.base_attack
           self.base_attack *= 2.5
-          for i in range (4):
+          for hit in range (1, 5):
               self.serang()
-          for i in range (2):
+              if hit % 2 == 0:
+                      time.sleep(0.4)
+ 
+          for hit in range (2):
              self.skill_1()
+             if hit % 1 == 0:
+                 time.sleep(0.4)
           self.base_attack = original_attack
           
              
@@ -369,8 +376,10 @@ class Boss:
                      self.positive_status_effect = False
                      self.boost_damage = self.boost_damage_awal
                      self.positive_status_count = 0
-                     for i in range(3):
+                     for i in range(1,4):
                          self.serang()
+                         if i %1 == 0:
+                             time.sleep(0.4)
                      print(f"STACK = 10 BOSS SERANG 3 kali SERANGAN KE { i+1}")
                      
                      
@@ -491,8 +500,11 @@ class Boss:
                                     self.waterflow_dance()
                                     self.waterflow_dance += 1
                                     if self.waterflow_dance ==3 : 
-                                        for i in range(2):
+                                        for i in range(1,3):
                                             self.waterflow_dance()
+                                            if i %1 == 0:
+                                                time.sleep(0.3)
+                                            
                             
                    
                   
@@ -581,7 +593,41 @@ while time.time() - start_time < arena_time:
                                  sentinel.hp = 0
                              else:
                                  sentinel.hp += (self.max_hp *0.05)
+                             sentinel.heal_count_1_percent += 1
                              sentinel.immune_status = False
+                             if sentinel.heal_count_1_percent == 2 :
+                                   if current_time < sentinel.immune_end_time + 7 :
+                                       sentinel.immune_status = True 
+                                       #player_damage hasnt defined
+                                       sentinel.damage_diterima_immune += 0 #will changed
+                                   else :
+                                       if sentinel.damage_diterima_immune > (self.max_hp *0.045):
+                                           sentinel.hp = 0
+                                       else:
+                                           sentinel.hp += (self.max_hp*0.06)
+                                           log_damage = [serang()*2 for x in range (4)]
+                                           
+                                           for hit,dmg in enumerate(log_damage,start = 1):
+                                               print(f"serangan ke -{hit} : {dmg}")
+                                               if hit %1 ==0:
+                                                   time.sleep(0.4)
+                                       sentinel.immune_status = False
+                                       sentinel.heal_count_1_percent += 1
+                                       if sentinel.heal.count_1_percent >= 3 and current_time < sentinel.immune_end_time + 7:
+                                           sentinel.immune_status = True
+                                           log_damage = [skill_1*1.5 for x in range (3)]
+                                           for hit,dmg in enumerate(log_damage,start = 1):
+                                            print(f"skill_1 ke-{hit} :{dmg}")
+                                           if hit %1 ==0 :
+                                               time.sleep(0.5)
+                                               if current_time > sentinel.immune_end_time +7 :
+                                                   sentinel.immune_status = False
+                                       
+                                           
+                                           
+                                       
+                                       
+                                   
                                    
          if current_time - sentinel.last_skill1_time >= sentinel.skill_1cd:
              kena = random.choice([True,False])
@@ -601,7 +647,7 @@ while time.time() - start_time < arena_time:
              print(f"NORMAL ATTACK")
              sentinel.serang()  
                   
-             time.sleep(0.01)
+             time.sleep(1.0)
              
              
             
