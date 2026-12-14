@@ -6,7 +6,9 @@ import time
 
 class Boss:
      def __init__(self):
-         self.name = "THE TRUE SENTINEL"
+         self.name = "THE PRIMORDIAL SENTINEL"
+         self.title = "Veil of the Reluctant"
+         self.show_header()
          self.hp = 5000000
          self.max_hp = 5000000
          self.cdm =2.0 #200 %
@@ -82,6 +84,9 @@ class Boss:
          self.waterflow_dance_count = 0
          self.immune_status = False
          self.heal_count_1_percent = 0
+     def show_header(self):
+         print(f"=== {self.name}===")
+         print(f"       <{self.title}>     ")
      def serang(self):
          if random.random() <= self.cr:
              attack = self.base_attack *self.cdm
@@ -398,6 +403,9 @@ class Boss:
                          current_time = time.time()
                          self.immune_status = True
                          self.immune_end_time = time.time()
+                 
+
+    
                                  
                              
                          
@@ -437,12 +445,10 @@ class Boss:
                    if self.fight_finish:
                        return
                        
+                           
+                               
                    if self.hp <= 0 or elapsed_time >= arena_time:
                        self.fight_finish = True
-                       if self.hp <= 0 and elapsed_time < arena_time :
-                           print("=== YOU WIN===")
-                       else:
-                           print("===YOU LOSE===")
                        return
                     
                    self.tune_break()
@@ -504,6 +510,20 @@ class Boss:
                                             self.waterflow_dance()
                                             if i %1 == 0:
                                                 time.sleep(0.3)
+                                                
+class Bossphase2(Boss):
+    def __init__(self):
+        super().__init__()
+        self.title = "Eclipse of the Fading Sanctum"
+        self.base_attack = int(self.base_attack *1.5)
+        self.cr = 65
+        self.max_hp = int(self.max_hp *1.5)
+        self.hp = self.max_hp
+        self.cdm = 270
+        self.defend = int(self.defend * 1.5)
+
+                                                
+                                                
                                             
                             
                    
@@ -568,7 +588,22 @@ while time.time() - start_time < arena_time:
          sentinel.update(elapsed_time,arena_time)
          
          if sentinel.fight_finish:
-                 break
+                 if elapsed_time >= arena_time :
+                     print("===YOU LOSE===")
+                     break
+                     
+                 if type(sentinel) is Boss :
+                      print ("PHASE 2")
+                      sentinel = Bossphase2()
+                 elif type(sentinel) is Bossphase2 :
+                      print ("PHASE 3")
+                      sentinel = Bossphase3()
+                 elif type(sentinel) is Bossphase3 :
+                      print ("PHASE 4")
+                      sentinel = Bossphase4()
+                 elif type(sentinel) is Bossphase4:
+                       print("===YOU WIN")
+                       break
                  
          
           
