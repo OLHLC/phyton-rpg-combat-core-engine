@@ -84,18 +84,29 @@ class Boss:
          self.waterflow_dance_count = 0
          self.immune_status = False
          self.heal_count_1_percent = 0
+         self.crit_pity = 0
      def show_header(self):
          print(f"=== {self.name}===")
          print(f"       <{self.title}>     ")
+     def  crit_check(self):
+         peluang_sekarang = (self.cr * 0.5) + self.crit_pity 
+         if random.random() <= (peluang_sekarang/100):
+             self.crit_pity = 0
+             return True
+         else:
+             self.crit_pity += (self.cr * 0.5)
+             return False
+         
      def serang(self):
-         if random.random() <= self.cr:
-             attack = self.base_attack *self.cdm
+         if self.crit_check():
+             damage = self.base_attack
+             attack = int(damage *(self.cdm/100))
              print (f"CRITICAL HIT,{attack}")     
-             return attack
          else:
              attack = self.base_attack
              print(f"NO CRITICAL,{attack}")
-             return attack
+             
+         return attack
      def skill_1(self,kena_player = True):
              stun_duration = 1.2
              knockback_status= True
@@ -104,6 +115,11 @@ class Boss:
              tusukan3 = self.base_attack*2.0#200
              base_damage = tusukan1_2 + tusukan3
              total_damage = tusukan1_2 + tusukan3 +(self.boost_damage*base_damage)
+             if self.crit_check():
+                 total_damage *= (self.cdm/100)
+             else:
+                 total_damage *= 1.0
+             
              self.skill_1_count += 1
              if self.enrage_mode:
                  total_damage *=2
@@ -521,6 +537,39 @@ class Bossphase2(Boss):
         self.hp = self.max_hp
         self.cdm = 270
         self.defend = int(self.defend * 1.5)
+    def serang(self,combo = False):
+         damage = self.base_attack
+         if self.hp >= (self.max_hp*0.7) or combo == True:
+             if self.check_crit():
+                 attack = int(damage * (self.cdm/100))
+                 print(f"CRITICAL DAMAGE | DAMAGE : {attack}")
+             else:
+                 attack = damage
+                 print(f"NO CRITICAL DAMAGE : {attack}")
+             return attack
+          
+         elif self.hp >= (self.max_hp*0.5):
+              attack_1 = self.serang(combo = True)
+              time.sleep(0.5)
+              persen_hilang = (self.max_hp  -self.hp) / self.max_hp
+              attack_2 = int(damage* (1+ persen_hilang))
+              print(f"DAMAGE UP !DAMAGE :{attack_2}")
+              
+              return attack_1 + attack_2
+              
+         else :
+              attack_1 = self.serang(combo = True)
+              time.sleep(0.4)
+              attack_2 = int(damage* (self.cdm/100))
+              time.sleep(0.4)
+              persen_hilang = (self.max_hp - self.hp) / self.max_hp
+              attack_3 = int (damage*(1.2+persen_hilang))
+              
+              return attack_1 + attack_2 + attack_3
+            
+          
+                 
+                 
 
                                                 
                                                 
